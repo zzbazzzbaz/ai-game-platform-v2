@@ -1,0 +1,61 @@
+# 一次性运维：把服务器 .env 的 AGS_TEMPLATE 拆成 browser/lite 两个变量。
+# 用法（仅本次双沙盒上线）：
+#   gh workflow run set-env.yml -f browser_template=sdt-jimecih9 -f lite_template=sdt-xxxx
+name: set-env
+
+on:
+  workflow_dispatch:
+    inputs:
+      browser_template:
+        description: "AGS_TEMPLATE_BROWSER（现有标准模式工具 ID）"
+        required: true
+        type: string
+      lite_template:
+        description: "AGS_TEMPLATE_LITE（新建轻量模式工具 ID）"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  DEPLOY_HOST: 43.129.212.75
+  DEPLOY_USER: guoqitong
+  DEPLOY_ROOT: /srv/ai-game-platform
+
+jobs:
+  set-env:
+    name: 更新服务器 .env
+    runs-on: ubuntu-latest
+    steps:
+      - name: 安装部署私钥
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: 写入 AGS_TEMPLATE_BROWSER / AGS_TEMPLATE_LITE
+        env:
+          BROWSER_TEMPLATE: ${{ inputs.browser_template }}
+          LITE_TEMPLATE: ${{ inputs.lite_template }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" \
+            "BROWSER_TEMPLATE=$(printf %q "$BROWSER_TEMPLATE") LITE_TEMPLATE=$(printf %q "$LITE_TEMPLATE") bash -s" <<'REMOTE'
+          set -euo pipefail
+          cd /srv/ai-game-platform
+
+          backup=".env.bak.$(date +%Y%m%d%H%M%S)"
+          cp .env "$backup"
+          tmp="$(mktemp)"
+          grep -v -E '^AGS_TEMPLATE(_BROWSER|_LITE)?=' .env >"$tmp" || true
+          printf 'AGS_TEMPLATE_BROWSER=%s\nAGS_TEMPLATE_LITE=%s\n' "$BROWSER_TEMPLATE" "$LITE_TEMPLATE" >>"$tmp"
+          chmod 600 "$tmp"
+          mv "$tmp" .env
+
+          echo "==> 已备份：$backup"
+          echo "==> 当前模板配置："
+          grep -E '^AGS_TEMPLATE_' .env
+          REMOTE
