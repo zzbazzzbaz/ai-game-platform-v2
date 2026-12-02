@@ -1,11 +1,13 @@
 import uuid
+from typing import Literal
 
 from pydantic import BaseModel
 
 
 class PreviewResponse(BaseModel):
     thread_id: uuid.UUID
-    novnc_url: str
+    mode: Literal["browser", "lite"]
+    preview_url: str
 
 
 class RenewSandboxResponse(BaseModel):

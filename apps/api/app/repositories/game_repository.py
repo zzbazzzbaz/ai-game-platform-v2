@@ -13,9 +13,10 @@ class GameRepository:
         *,
         owner_id: uuid.UUID,
         name: str,
+        sandbox_mode: str,
         game_id: uuid.UUID | None = None,
     ) -> Game:
-        game = Game(owner_id=owner_id, name=name)
+        game = Game(owner_id=owner_id, name=name, sandbox_mode=sandbox_mode)
         if game_id is not None:
             game.game_id = game_id
         session.add(game)

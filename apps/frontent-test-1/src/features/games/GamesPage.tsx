@@ -23,6 +23,9 @@ function GameCard({ game }: { game: GameResponse }) {
         <div className="flex items-start justify-between gap-2">
           <CardTitle className="truncate text-base">{game.name}</CardTitle>
           <div className="flex shrink-0 flex-wrap justify-end gap-1">
+            <Badge variant={game.sandbox_mode === "lite" ? "secondary" : "outline"}>
+              {game.sandbox_mode === "lite" ? "轻量" : "标准"}
+            </Badge>
             {isDemo && <Badge variant="outline">体验版</Badge>}
             {published ? (
               <Badge variant="success">已发布</Badge>

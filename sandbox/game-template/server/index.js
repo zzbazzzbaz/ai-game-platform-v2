@@ -1,6 +1,7 @@
 // 平台维护文件：游戏服务（Express + Socket.IO + 静态托管 + 健康检查 + 优雅退出）。
 // 生成区代码请放 src/、shared/，不要修改本文件。
 import http from "node:http";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,6 +18,18 @@ app.use(express.json());
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true });
 });
+
+// 仅开发预览：客户端轮询构建版本，esbuild 重建后自动 reload。
+if (process.env.DEV_RELOAD === "1") {
+  app.get("/api/dev/version", (_req, res) => {
+    try {
+      const stat = fs.statSync(path.join(ROOT, "dist/game.js"));
+      res.json({ version: `${stat.mtimeMs}-${stat.size}` });
+    } catch {
+      res.status(404).json({ error: "not_built" });
+    }
+  });
+}
 
 // 客户端构建产物 + public/ 额外素材（同源，相对路径访问）
 app.use("/dist", express.static(path.join(ROOT, "dist")));

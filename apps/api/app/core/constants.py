@@ -9,6 +9,17 @@ SANDBOX_INPUT_ROOT = "/workspace/input"
 SANDBOX_NOVNC_PORT = 9000
 GAME_SERVER_PORT = 3000
 
+# 沙盒模式：创建游戏时固定，不可切换
+SANDBOX_MODE_BROWSER = "browser"
+SANDBOX_MODE_LITE = "lite"
+SANDBOX_MODES = frozenset({SANDBOX_MODE_BROWSER, SANDBOX_MODE_LITE})
+
+# lite 预览：等游戏服务 /api/health 就绪（首次启动 npm run dev 需要几秒）
+SANDBOX_PREVIEW_READY_TIMEOUT_SECONDS = 30
+GAME_SERVER_HEALTH_COMMAND = (
+    f"curl -sf -m 2 -o /dev/null http://127.0.0.1:{GAME_SERVER_PORT}/api/health"
+)
+
 # 沙盒内游戏服务命令（保活）
 # 注意：pgrep 的 pattern 用 `[d]ev.mjs` 转义，避免匹配到执行本脚本的 bash 自身。
 GAME_SERVER_ENSURE_COMMAND = "\n".join([

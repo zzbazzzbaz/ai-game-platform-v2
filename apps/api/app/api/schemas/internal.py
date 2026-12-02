@@ -5,7 +5,7 @@ agent 侧本地模型必须与此保持一致。
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -18,6 +18,7 @@ class EnsureSessionResponse(BaseModel):
     thread_id: uuid.UUID
     game_id: uuid.UUID
     sandbox_id: str
+    sandbox_mode: Literal["browser", "lite"]
     created: bool
 
 

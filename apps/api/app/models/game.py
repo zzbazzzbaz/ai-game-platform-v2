@@ -4,7 +4,7 @@ from datetime import datetime
 from sqlalchemy import DateTime, ForeignKey, Text, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.constants import PLATFORM_SCHEMA, STATUS_ACTIVE
+from app.core.constants import PLATFORM_SCHEMA, SANDBOX_MODE_BROWSER, STATUS_ACTIVE
 from app.core.database import Base
 
 
@@ -18,6 +18,10 @@ class Game(Base):
     )
     name: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(Text, nullable=False, default=STATUS_ACTIVE)
+    # 创建时固定：browser（当前 VNC 标准模式） / lite（直连轻量模式）
+    sandbox_mode: Mapped[str] = mapped_column(
+        Text, nullable=False, default=SANDBOX_MODE_BROWSER, server_default=SANDBOX_MODE_BROWSER
+    )
     sandbox_id: Mapped[str | None] = mapped_column(Text)
     public_url: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(

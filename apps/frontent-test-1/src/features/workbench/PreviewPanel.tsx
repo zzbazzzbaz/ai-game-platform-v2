@@ -11,7 +11,9 @@ import {
 } from "lucide-react";
 
 import { ApiError } from "@/api/client";
+import type { SandboxMode } from "@/api/games";
 import { getPreviewUrl } from "@/api/sessions";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -22,16 +24,27 @@ function withScaleMode(url: string, mode: ScaleMode): string {
   return url.replace(/resize=[a-z]+/, `resize=${mode}`);
 }
 
+function withReloadNonce(url: string, nonce: number): string {
+  const separator = url.includes("?") ? "&" : "?";
+  return `${url}${separator}_r=${nonce}`;
+}
+
 /** 预览面板：点击才加载（preview 接口会触发沙盒 ensure，可能较慢）。 */
 export function PreviewPanel({ threadId, onClose }: { threadId: string; onClose: () => void }) {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const [url, setUrl] = React.useState<string | null>(null);
+  const [mode, setMode] = React.useState<SandboxMode>("browser");
+  const [nonce, setNonce] = React.useState(0);
   const [scaleMode, setScaleMode] = React.useState<ScaleMode>("scale");
   const [fullscreen, setFullscreen] = React.useState(false);
 
   const mutation = useMutation({
     mutationFn: () => getPreviewUrl(threadId),
-    onSuccess: (data) => setUrl(data.novnc_url),
+    onSuccess: (data) => {
+      setUrl(data.preview_url);
+      setMode(data.mode);
+      setNonce((value) => value + 1);
+    },
     onError: (error) => {
       if (error instanceof ApiError) {
         // 错误详情直接展示在面板内
@@ -75,6 +88,9 @@ export function PreviewPanel({ threadId, onClose }: { threadId: string; onClose:
       <div className="flex items-center gap-1 border-b p-2">
         <span className="px-1 text-sm font-medium">预览</span>
         {url !== null && (
+          <Badge variant="outline">{mode === "lite" ? "轻量直连" : "VNC"}</Badge>
+        )}
+        {url !== null && (
           <>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -88,15 +104,17 @@ export function PreviewPanel({ threadId, onClose }: { threadId: string; onClose:
                   <RefreshCw className={cn(mutation.isPending && "animate-spin")} />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>重新获取预览地址</TooltipContent>
+              <TooltipContent>重新获取预览地址并刷新</TooltipContent>
             </Tooltip>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setScaleMode((mode) => (mode === "scale" ? "off" : "scale"))}
-            >
-              {scaleMode === "scale" ? "适应窗口" : "原始比例"}
-            </Button>
+            {mode === "browser" && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setScaleMode((value) => (value === "scale" ? "off" : "scale"))}
+              >
+                {scaleMode === "scale" ? "适应窗口" : "原始比例"}
+              </Button>
+            )}
           </>
         )}
         <div className="ml-auto flex items-center gap-1">
@@ -151,7 +169,7 @@ export function PreviewPanel({ threadId, onClose }: { threadId: string; onClose:
               <div className="flex flex-col items-center gap-3">
                 <div className="text-muted-foreground flex flex-col gap-1 text-sm">
                   <p className="text-foreground font-medium">在这里试玩你的游戏</p>
-                  <p>点击加载后，会在沙盒里运行游戏并同步画面</p>
+                  <p>点击加载后，会在沙盒里运行游戏并打开预览</p>
                 </div>
                 <Button onClick={() => mutation.mutate()}>
                   <MonitorPlay />
@@ -166,11 +184,15 @@ export function PreviewPanel({ threadId, onClose }: { threadId: string; onClose:
         ) : (
           <>
             <iframe
-              key={url}
+              key={`${url}-${nonce}`}
               title="游戏预览"
-              src={withScaleMode(url, scaleMode)}
+              src={
+                mode === "browser"
+                  ? withScaleMode(url, scaleMode)
+                  : withReloadNonce(url, nonce)
+              }
               className="h-full w-full border-0 bg-white"
-              allow="clipboard-read; clipboard-write"
+              allow="autoplay; fullscreen; clipboard-read; clipboard-write"
             />
             <a
               href={url}

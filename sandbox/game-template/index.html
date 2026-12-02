@@ -21,6 +21,97 @@
         display: block;
       }
     </style>
+    <script>
+      // 平台维护：轻量沙盒的直连预览会在 URL 上带 access_token；
+      // 页面内的相对请求不会自动继承 query，这里统一补到同源请求上。
+      (() => {
+        const token = new URLSearchParams(location.search).get("access_token");
+        if (!token) return;
+        window.__ACCESS_TOKEN__ = token;
+
+        const withToken = (url) => {
+          try {
+            const parsed = new URL(String(url), location.href);
+            if (parsed.origin !== location.origin) return String(url);
+            if (!parsed.searchParams.has("access_token")) {
+              parsed.searchParams.set("access_token", token);
+            }
+            return parsed.toString();
+          } catch {
+            return String(url);
+          }
+        };
+
+        const originalFetch = window.fetch.bind(window);
+        window.fetch = (input, init) => {
+          if (typeof input === "string" || input instanceof URL) {
+            return originalFetch(withToken(input), init);
+          }
+          if (input instanceof Request) {
+            const nextUrl = withToken(input.url);
+            if (nextUrl !== input.url) input = new Request(nextUrl, input);
+          }
+          return originalFetch(input, init);
+        };
+
+        const originalOpen = XMLHttpRequest.prototype.open;
+        XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+          return originalOpen.call(this, method, withToken(url), ...rest);
+        };
+
+        const OriginalWebSocket = window.WebSocket;
+        class TokenWebSocket extends OriginalWebSocket {
+          constructor(url, protocols) {
+            if (protocols === undefined) super(withToken(url));
+            else super(withToken(url), protocols);
+          }
+        }
+        window.WebSocket = TokenWebSocket;
+
+        if (window.EventSource) {
+          const OriginalEventSource = window.EventSource;
+          class TokenEventSource extends OriginalEventSource {
+            constructor(url, config) {
+              super(withToken(url), config);
+            }
+          }
+          window.EventSource = TokenEventSource;
+        }
+      })();
+    </script>
+    <script>
+      // 仅开发预览（?dev=1）：esbuild 重建后自动刷新到最新游戏。
+      (() => {
+        if (!new URLSearchParams(location.search).has("dev")) return;
+        let version = null;
+        let candidate = null;
+        const check = async () => {
+          try {
+            const response = await fetch("/api/dev/version", { cache: "no-store" });
+            if (!response.ok) return;
+            const data = await response.json();
+            if (version === null) {
+              version = data.version;
+              return;
+            }
+            if (data.version === version) {
+              candidate = null;
+              return;
+            }
+            // 连续两次读到同一个新版本才刷新，避免 esbuild 写文件中途 reload。
+            if (candidate === data.version) {
+              location.reload();
+              return;
+            }
+            candidate = data.version;
+          } catch {
+            // 服务未就绪时忽略，等下一轮
+          }
+        };
+        void check();
+        setInterval(check, 1000);
+      })();
+    </script>
   </head>
   <body>
     <div id="game"></div>

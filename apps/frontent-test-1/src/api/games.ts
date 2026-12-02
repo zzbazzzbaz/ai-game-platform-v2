@@ -2,10 +2,13 @@
 
 import { apiFetch } from "./client";
 
+export type SandboxMode = "browser" | "lite";
+
 export interface GameResponse {
   game_id: string;
   name: string;
   status: string;
+  sandbox_mode: SandboxMode;
   sandbox_id: string | null;
   public_url: string | null;
   created_at: string;
@@ -49,8 +52,11 @@ export function listGames(): Promise<GameResponse[]> {
   return apiFetch<GameResponse[]>("/games");
 }
 
-export function createGame(name: string): Promise<GameResponse> {
-  return apiFetch<GameResponse>("/games", { method: "POST", body: { name } });
+export function createGame(name: string, sandboxMode: SandboxMode): Promise<GameResponse> {
+  return apiFetch<GameResponse>("/games", {
+    method: "POST",
+    body: { name, sandbox_mode: sandboxMode },
+  });
 }
 
 export function getGame(gameId: string): Promise<GameResponse> {

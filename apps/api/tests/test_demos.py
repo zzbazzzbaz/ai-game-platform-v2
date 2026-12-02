@@ -88,6 +88,7 @@ def test_create_demo_copies_workspace_and_creates_game(
     assert demo is not None
     assert demo.owner_id == user.user_id
     assert demo.name == f"测试游戏{DEMO_NAME_SUFFIX}"
+    assert demo.sandbox_mode == game.sandbox_mode
     assert demo.sandbox_id is None
     assert demo.public_url is None
 

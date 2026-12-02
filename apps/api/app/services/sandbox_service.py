@@ -1,4 +1,4 @@
-"""沙盒编排：ensure（前缀兜底 → AGS 创建/复用 → 保活游戏服务）/ 预览地址。
+"""沙盒编排：按 `games.sandbox_mode` 选择 browser/lite 模板，ensure 后保活游戏服务 / 返回预览地址。
 
 初始化全部由镜像 entrypoint 完成（见 sandbox/image/）：
   1. 工作区 /workspace/work 为空时，从镜像模板 /opt/game-template 播种（COS 挂载）
@@ -13,9 +13,11 @@ from sqlalchemy.orm import Session
 from app.core.constants import (
     GAME_SERVER_ENSURE_COMMAND,
     GAME_SERVER_PORT,
+    SANDBOX_MODE_LITE,
+    SANDBOX_PREVIEW_READY_TIMEOUT_SECONDS,
     SANDBOX_RENEW_TIMEOUT_SECONDS,
 )
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import NotFoundError, UpstreamError
 from app.gateways.ags import AgsGateway
 from app.gateways.cos import CosGateway
 from app.gateways.pg_admin import PgAdminGateway
@@ -69,6 +71,7 @@ def ensure_for_thread(
         game_id=game_id,
         sandbox_id=locked.sandbox_id,
         envs={"DATABASE_URL": database_url, "PORT": str(GAME_SERVER_PORT)},
+        mode=locked.sandbox_mode,
     )
     if locked.sandbox_id != sandbox_id:
         game_repository.set_sandbox_id(session, game_id=locked.game_id, sandbox_id=sandbox_id)
@@ -82,6 +85,7 @@ def ensure_for_thread(
         "thread_id": thread_id,
         "game_id": locked.game_id,
         "sandbox_id": sandbox_id,
+        "sandbox_mode": locked.sandbox_mode,
         "created": created,
     }
 
@@ -114,7 +118,13 @@ def preview_url_for_thread(
     ensured = ensure_for_thread(
         thread_id=thread_id, session=session, ags=ags, cos=cos, pg_admin=pg_admin
     )
+    mode = ensured["sandbox_mode"]
+    if mode == SANDBOX_MODE_LITE and not ags.wait_game_ready(
+        ensured["sandbox_id"], timeout_seconds=SANDBOX_PREVIEW_READY_TIMEOUT_SECONDS
+    ):
+        raise UpstreamError("游戏服务启动中，请稍后重试")
     return {
         "thread_id": thread_id,
-        "novnc_url": ags.preview_url(ensured["sandbox_id"]),
+        "mode": mode,
+        "preview_url": ags.preview_url(ensured["sandbox_id"], mode=mode),
     }

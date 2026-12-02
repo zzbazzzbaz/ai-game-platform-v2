@@ -10,7 +10,7 @@ console.log("[dev] esbuild 监听中…");
 
 const server = spawn(process.execPath, ["--watch", "server/index.js"], {
   stdio: "inherit",
-  env: process.env,
+  env: { ...process.env, DEV_RELOAD: "1" },
 });
 
 server.on("exit", (code) => process.exit(code ?? 0));

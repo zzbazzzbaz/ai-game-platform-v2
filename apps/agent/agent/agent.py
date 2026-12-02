@@ -10,7 +10,7 @@ from agent.core.constants import ENSURE_SESSION_PATH, ENSURE_TIMEOUT_SECONDS, SK
 from agent.infra.ags import connect_sandbox
 from agent.infra.ags_backend import AgsBackend
 from agent.infra.model import get_llm
-from agent.prompts.game import SYSTEM_PROMPT
+from agent.prompts.game import build_system_prompt
 from agent.tools.game_maps import (
     make_get_game_map_tool,
     make_list_game_maps_tool,
@@ -42,7 +42,7 @@ async def build_game_agent(config: RunnableConfig) -> CompiledStateGraph[Any]:
     backend = AgsBackend(sandbox=sandbox)
     return create_deep_agent(
         model=get_llm(),
-        system_prompt=SYSTEM_PROMPT,
+        system_prompt=build_system_prompt(ensured["sandbox_mode"]),
         skills=[SKILLS_MOUNT_DIR],
         tools=[
             make_provision_database_tool(thread_id=thread_id),

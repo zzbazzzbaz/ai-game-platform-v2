@@ -32,10 +32,11 @@ class Settings(BaseSettings):
     # 内部接口
     internal_token: str
 
-    # AGS 沙盒（E2B 协议）
+    # AGS 沙盒（E2B 协议）；两种模式对应两个工具
     e2b_domain: str
     e2b_api_key: str
-    ags_template: str
+    ags_template_browser: str
+    ags_template_lite: str
     sandbox_timeout_seconds: int
 
     # 腾讯云 COS

@@ -1,11 +1,14 @@
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 
 class CreateGameBody(BaseModel):
     name: str = ""
+    # 创建时固定，不可切换；默认由前端选择 lite
+    sandbox_mode: Literal["browser", "lite"]
 
 
 class GameResponse(BaseModel):
@@ -14,6 +17,7 @@ class GameResponse(BaseModel):
     game_id: uuid.UUID
     name: str
     status: str
+    sandbox_mode: Literal["browser", "lite"]
     sandbox_id: str | None
     public_url: str | None
     created_at: datetime

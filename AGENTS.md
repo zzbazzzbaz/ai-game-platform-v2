@@ -40,7 +40,10 @@
 ## 跨服务契约（改动必须同步）
 
 - 命名根：`game_id`（UUID）；`sid = game_id 去掉"-"`（32 位十六进制）；所有外部资源命名只由 game_id 推导。
-- 沙盒（AGS `custom` 自建镜像 `sandbox/image/`）：`metadata.game_id = game_id`；工作区 `/workspace/work`（COS `games/{game_id}/`，镜像 entrypoint 在空工作区时从 `/opt/game-template` 播种）、素材 `/workspace/input`（只读）、依赖 `/opt/game-template/node_modules`（软链到工作区）、skills `/opt/skills`；浏览器栈 NoVNC `:9000`、envd `:49983`。
+- 沙盒（AGS `custom` 自建镜像 `sandbox/image/`）：`metadata.game_id = game_id`；工作区 `/workspace/work`（COS `games/{game_id}/`，镜像 entrypoint 在空工作区时从 `/opt/game-template` 播种）、素材 `/workspace/input`（只读）、依赖 `/opt/game-template/node_modules`（软链到工作区）、skills `/opt/skills`；**两种沙盒模式**（`games.sandbox_mode`，创建时固定、不可切换）：
+  - `browser`（标准，现有镜像）：浏览器栈 NoVNC `:9000`、envd `:49983`，对应 `AGS_TEMPLATE_BROWSER`；
+  - `lite`（轻量）：无浏览器，游戏端口 `:3000` + envd `:49983`，预览由用户浏览器直连 iframe，对应 `AGS_TEMPLATE_LITE`。
+- 预览接口 `GET /api/v1/sessions/{thread_id}/preview` 返回 `{thread_id, mode, preview_url}`；`browser` 为 NoVNC 地址，`lite` 为带 `access_token` 的游戏直连地址。
 - COS 前缀：游戏资产 `games/{game_id}/**`；版本包 `games/{game_id}/versions/{seq}.tar`。
 - 托管服务名：`g-{sid}`（云托管服务名上限 36 字符，`game-{game_id}` 超限；仍仅由 game_id 派生）。
 - 游戏数据库：`game_{sid}`、role `game_{sid}_rw`，密码 = `base64url(HMAC-SHA256(GAME_DB_PASSWORD_MASTER_SECRET, game_id))`；开通必须 `REVOKE CONNECT ... FROM PUBLIC` 且幂等（不重建、不改密码）。
@@ -50,7 +53,7 @@
 
 | 方法 | 路径 | 请求 | 响应 |
 |---|---|---|---|
-| POST | `/internal/sessions/ensure` | `{thread_id}` | `{game_id, sandbox_id, created}` |
+| POST | `/internal/sessions/ensure` | `{thread_id}` | `{game_id, sandbox_id, sandbox_mode, created}` |
 | POST | `/internal/db/provision` | `{thread_id}` | `{game_id, database_url}` |
 | POST | `/internal/games/publish` | `{thread_id, name}` | `{game_id, version_id, seq, status, public_url}`（202，异步受理；同游戏在途发布返回 409） |
 | GET | `/internal/games/publish/status?thread_id=` | — | `{game_id, public_url, deploying, version}`（version 为最近一次发布） |

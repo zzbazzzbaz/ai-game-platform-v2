@@ -24,7 +24,7 @@ def api_client(settings: Settings, fake_sandbox: type[FakeSandbox]) -> Iterator[
     application.dependency_overrides[get_ags] = lambda: AgsGateway(
         domain="test.ags.local",
         api_key="test-key",
-        template="sdt-test",
+        templates={"browser": "sdt-test", "lite": "sdt-test-lite"},
         timeout_seconds=TIMEOUT_SECONDS,
     )
     application.dependency_overrides[get_cos] = FakeCos
@@ -69,6 +69,7 @@ def test_ensure_recreates_dead_sandbox_over_http(
         "thread_id": str(thread.thread_id),
         "game_id": str(thread.game_id),
         "sandbox_id": "sbx-1",
+        "sandbox_mode": "browser",
         "created": True,
     }
     assert fake_sandbox.created == ["sbx-1"]

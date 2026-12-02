@@ -6,13 +6,18 @@
 """
 
 import json
+import time
 from typing import Any
 
 from e2b import Sandbox
 from e2b.sandbox.commands.command_handle import CommandExitException
 
 from app.core.constants import (
+    GAME_SERVER_HEALTH_COMMAND,
+    GAME_SERVER_PORT,
     SANDBOX_INPUT_ROOT,
+    SANDBOX_MODE_BROWSER,
+    SANDBOX_MODE_LITE,
     SANDBOX_NOVNC_PORT,
     SANDBOX_WORK_ROOT,
 )
@@ -20,11 +25,24 @@ from app.core.exceptions import UpstreamError
 
 
 class AgsGateway:
-    def __init__(self, *, domain: str, api_key: str, template: str, timeout_seconds: int) -> None:
+    def __init__(
+        self,
+        *,
+        domain: str,
+        api_key: str,
+        templates: dict[str, str],
+        timeout_seconds: int,
+    ) -> None:
         self._domain = domain
         self._api_key = api_key
-        self._template = template
+        self._templates = templates
         self._timeout_seconds = timeout_seconds
+
+    def _template_for(self, mode: str) -> str:
+        template = self._templates.get(mode)
+        if template is None:
+            raise UpstreamError(f"未知沙盒模式：{mode}")
+        return template
 
     def _kwargs(self) -> dict[str, Any]:
         return {"api_key": self._api_key, "domain": self._domain}
@@ -42,7 +60,12 @@ class AgsGateway:
         return sandbox
 
     def ensure(
-        self, *, game_id: str, sandbox_id: str | None, envs: dict[str, Any] | None
+        self,
+        *,
+        game_id: str,
+        sandbox_id: str | None,
+        envs: dict[str, Any] | None,
+        mode: str,
     ) -> tuple[str, bool]:
         """创建 / 复用沙盒。返回 (sandbox_id, created)。"""
         if sandbox_id:
@@ -59,7 +82,7 @@ class AgsGateway:
             },
         ]
         kwargs: dict[str, Any] = {
-            "template": self._template,
+            "template": self._template_for(mode),
             "timeout": self._timeout_seconds,
             "metadata": {"game_id": str(game_id), "x-mounts": json.dumps(mounts)},
             **self._kwargs(),
@@ -110,16 +133,35 @@ class AgsGateway:
         except Exception:
             return None
 
-    def preview_url(self, sandbox_id: str) -> str:
-        """开发期预览：直连 NoVNC（含令牌；上线前改同源反代）。"""
+    def wait_game_ready(self, sandbox_id: str, *, timeout_seconds: int) -> bool:
+        """轮询沙盒内游戏服务 /api/health，直到就绪或超时。"""
+        deadline = time.monotonic() + timeout_seconds
+        while True:
+            try:
+                code, _, _ = self.run(sandbox_id, GAME_SERVER_HEALTH_COMMAND, timeout=10)
+            except UpstreamError:
+                code = 1
+            if code == 0:
+                return True
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(1)
+
+    def preview_url(self, sandbox_id: str, *, mode: str) -> str:
+        """按沙盒模式返回预览地址（browser=NoVNC，lite=游戏直连）。"""
         sandbox = self._require(sandbox_id)
-        host = sandbox.get_host(SANDBOX_NOVNC_PORT)
-        token = sandbox._envd_access_token
-        return (
-            f"https://{host}/novnc/vnc.html"
-            f"?access_token={token}&path=websockify%3Faccess_token%3D{token}"
-            f"&autoconnect=1&resize=scale"
-        )
+        token = str(sandbox._envd_access_token)  # AGS 未暴露公开取址
+        if mode == SANDBOX_MODE_BROWSER:
+            host = sandbox.get_host(SANDBOX_NOVNC_PORT)
+            return (
+                f"https://{host}/novnc/vnc.html"
+                f"?access_token={token}&path=websockify%3Faccess_token%3D{token}"
+                f"&autoconnect=1&resize=scale"
+            )
+        if mode == SANDBOX_MODE_LITE:
+            host = sandbox.get_host(GAME_SERVER_PORT)
+            return f"https://{host}/?access_token={token}&dev=1"
+        raise UpstreamError(f"未知沙盒模式：{mode}")
 
     def kill(self, sandbox_id: str) -> None:
         sandbox = self.connect(sandbox_id)

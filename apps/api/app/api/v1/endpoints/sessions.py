@@ -19,7 +19,7 @@ def preview(
     cos: CosDep,
     pg_admin: PgAdminDep,
 ) -> dict[str, Any]:
-    """开发期预览：直接返回沙盒 NoVNC 地址（含令牌；上线前改同源反代）。"""
+    """开发期预览：browser 模式返回 NoVNC，lite 模式返回游戏直连地址。"""
     game_service.get_owned_thread(owner_id=user_id, thread_id=thread_id, session=session)
     return sandbox_service.preview_url_for_thread(
         thread_id=thread_id, session=session, ags=ags, cos=cos, pg_admin=pg_admin

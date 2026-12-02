@@ -33,7 +33,7 @@ def _gateway() -> AgsGateway:
     return AgsGateway(
         domain="test.ags.local",
         api_key="test-key",
-        template=TEMPLATE,
+        templates={"browser": TEMPLATE, "lite": "sdt-test-lite"},
         timeout_seconds=TIMEOUT_SECONDS,
     )
 
@@ -89,6 +89,7 @@ def test_recreate_when_sandbox_dead(
 
     assert result["created"] is True
     assert result["sandbox_id"] == "sbx-1"
+    assert result["sandbox_mode"] == "browser"
     assert fake_sandbox.created == ["sbx-1"]
 
     kwargs = fake_sandbox.created_kwargs[0]
@@ -105,6 +106,22 @@ def test_recreate_when_sandbox_dead(
 
     assert [sandbox_id for sandbox_id, _ in fake_sandbox.command_log] == ["sbx-1"]
     assert read_game_sandbox(session_factory, thread.game_id) == "sbx-1"
+
+
+def test_lite_mode_uses_lite_template(
+    session: Session, thread: GameThread, fake_sandbox: type[FakeSandbox]
+) -> None:
+    """lite 游戏创建沙盒时必须使用轻量工具模板。"""
+    game = session.get(Game, thread.game_id)
+    assert game is not None
+    game.sandbox_mode = "lite"
+    session.commit()
+
+    result = _ensure(session=session, thread_id=thread.thread_id)
+
+    assert result["sandbox_mode"] == "lite"
+    assert fake_sandbox.created == ["sbx-1"]
+    assert fake_sandbox.created_kwargs[0]["template"] == "sdt-test-lite"
 
 
 def test_concurrent_ensure_creates_single_sandbox(

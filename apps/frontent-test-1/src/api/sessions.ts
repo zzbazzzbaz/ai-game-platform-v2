@@ -1,10 +1,12 @@
 /** 预览接口（内部会触发沙盒 ensure，仅在用户主动加载时调用）。 */
 
+import type { SandboxMode } from "./games";
 import { apiFetch } from "./client";
 
 export interface PreviewResponse {
   thread_id: string;
-  novnc_url: string;
+  mode: SandboxMode;
+  preview_url: string;
 }
 
 export interface RenewSandboxResponse {

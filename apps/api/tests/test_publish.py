@@ -60,7 +60,7 @@ def ags(fake_sandbox: type[FakeSandbox]) -> AgsGateway:
     return AgsGateway(
         domain="test.ags.local",
         api_key="test-key",
-        template="sdt-test",
+        templates={"browser": "sdt-test", "lite": "sdt-test-lite"},
         timeout_seconds=AGENT_TIMEOUT_SECONDS,
     )
 
@@ -77,7 +77,7 @@ def api_client(
     application.dependency_overrides[get_ags] = lambda: AgsGateway(
         domain="test.ags.local",
         api_key="test-key",
-        template="sdt-test",
+        templates={"browser": "sdt-test", "lite": "sdt-test-lite"},
         timeout_seconds=AGENT_TIMEOUT_SECONDS,
     )
     application.dependency_overrides[get_cos] = lambda: fake_cos

@@ -52,13 +52,16 @@ def create_game(
     *,
     owner_id: uuid.UUID,
     name: str,
+    sandbox_mode: str,
     session: Session,
     cos: CosGateway,
     pg_admin: PgAdminGateway,
 ) -> Game:
     """新建游戏：建记录 + 初始会话；数据库开通与工作区前缀占位为幂等副作用。"""
     resolved_name = name.strip() or "未命名游戏"
-    game = game_repository.create(session, owner_id=owner_id, name=resolved_name)
+    game = game_repository.create(
+        session, owner_id=owner_id, name=resolved_name, sandbox_mode=sandbox_mode
+    )
     thread_repository.create(session, game_id=game.game_id, title="初始会话")
     cos.ensure_game_prefixes(game.game_id)
     pg_admin.ensure_game_database(str(game.game_id))
@@ -149,7 +152,11 @@ def create_demo_game(
         )
         pg_admin.ensure_game_database(str(demo_id))
         demo = game_repository.create(
-            session, owner_id=owner_id, name=demo_name, game_id=demo_id
+            session,
+            owner_id=owner_id,
+            name=demo_name,
+            sandbox_mode=parent.sandbox_mode,
+            game_id=demo_id,
         )
         thread = thread_repository.create(
             session, game_id=demo.game_id, title=DEMO_THREAD_TITLE

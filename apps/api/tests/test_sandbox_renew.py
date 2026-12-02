@@ -27,7 +27,7 @@ def api_client(settings: Settings, fake_sandbox: type[FakeSandbox]) -> Iterator[
     application.dependency_overrides[get_ags] = lambda: AgsGateway(
         domain="test.ags.local",
         api_key="test-key",
-        template="sdt-test",
+        templates={"browser": "sdt-test", "lite": "sdt-test-lite"},
         timeout_seconds=TIMEOUT_SECONDS,
     )
     with TestClient(application) as client:

@@ -1,5 +1,9 @@
 """跨模块常量（与 apps/api/app/core/constants.py、sandbox/image 镜像契约同步）。"""
 
+# 沙盒模式
+SANDBOX_MODE_BROWSER = "browser"
+SANDBOX_MODE_LITE = "lite"
+
 # 沙盒内路径
 SKILLS_MOUNT_DIR = "/opt/skills"
 

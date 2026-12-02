@@ -46,7 +46,12 @@ def create_game(
     pg_admin: PgAdminDep,
 ) -> Game:
     return game_service.create_game(
-        owner_id=user_id, name=body.name, session=session, cos=cos, pg_admin=pg_admin
+        owner_id=user_id,
+        name=body.name,
+        sandbox_mode=body.sandbox_mode,
+        session=session,
+        cos=cos,
+        pg_admin=pg_admin,
     )
 
 

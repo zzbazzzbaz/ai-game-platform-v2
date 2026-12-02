@@ -7,8 +7,18 @@ from sqlalchemy import text
 
 import app.models  # noqa: F401  确保建表模型已注册
 from app.core.config import Settings
-from app.core.constants import PLATFORM_SCHEMA, PUBLISH_EXECUTOR_WORKERS
-from app.core.database import create_all, create_db_engine, create_session_factory
+from app.core.constants import (
+    PLATFORM_SCHEMA,
+    PUBLISH_EXECUTOR_WORKERS,
+    SANDBOX_MODE_BROWSER,
+    SANDBOX_MODE_LITE,
+)
+from app.core.database import (
+    create_all,
+    create_db_engine,
+    create_session_factory,
+    migrate_schema,
+)
 from app.core.tasks import DaemonExecutor
 from app.gateways.ags import AgsGateway
 from app.gateways.cos import CosGateway
@@ -26,6 +36,7 @@ def build_lifespan(settings: Settings) -> Callable[[FastAPI], AbstractAsyncConte
         with engine.begin() as conn:
             conn.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{PLATFORM_SCHEMA}"'))
         create_all(engine)
+        migrate_schema(engine)
         application.state.session_factory = create_session_factory(engine)
         # 发布执行器在进程内，重启后无法续跑：残留的 deploying 一律判失败，允许用户重新发布。
         with application.state.session_factory() as session:
@@ -35,7 +46,10 @@ def build_lifespan(settings: Settings) -> Callable[[FastAPI], AbstractAsyncConte
         application.state.ags = AgsGateway(
             domain=settings.e2b_domain,
             api_key=settings.e2b_api_key,
-            template=settings.ags_template,
+            templates={
+                SANDBOX_MODE_BROWSER: settings.ags_template_browser,
+                SANDBOX_MODE_LITE: settings.ags_template_lite,
+            },
             timeout_seconds=settings.sandbox_timeout_seconds,
         )
         application.state.cos = CosGateway(

@@ -191,6 +191,11 @@ export function WorkbenchPage() {
         ) : (
           <span className="truncate text-sm font-medium">{game?.name ?? "游戏"}</span>
         )}
+        {game !== undefined && (
+          <Badge variant={game.sandbox_mode === "lite" ? "secondary" : "outline"}>
+            {game.sandbox_mode === "lite" ? "轻量" : "标准"}
+          </Badge>
+        )}
         {deploying ? (
           <Badge variant="warning">发布中</Badge>
         ) : (
