@@ -128,7 +128,7 @@ docker push <DOCKERHUB_USERNAME>/ai-game-platform-sandbox-lite:local
 
 ```bash
 agr tool create -n ai-game-platform-sandbox-lite-hk -t custom --region ap-hongkong \
-  -d "AI 游戏平台轻量沙盒：Node24+envd（直连预览，无浏览器）" \
+  -d "AI 游戏平台轻量沙盒：Node24+Python3+envd（直连预览，无浏览器）" \
   --network-configuration '{"NetworkMode":"PUBLIC"}' \
   --role-arn qcs::cam::uin/100037354656:roleName/ai-game-platform-test-role \
   --storage-mounts '[{"Name":"work","MountPath":"/workspace/work","StorageSource":{"Cos":{"BucketName":"ai-game-platform-hk-1327210567","BucketPath":"/games","Endpoint":"ai-game-platform-hk-1327210567.cos.ap-hongkong.myqcloud.com"}}}]' \
