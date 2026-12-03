@@ -54,12 +54,12 @@ jobs:
           echo "===== game row ====="
           docker compose --env-file .env exec -T postgres-platform \
             psql -U "$POSTGRES_PLATFORM_USER" -d "$POSTGRES_PLATFORM_DB" \
-            -c "select game_id, name, status, sandbox_mode, sandbox_id, updated_at from platform.games where game_id='$GAME_ID';" || true
+            -c "select game_id, name, status, sandbox_mode, sandbox_id, updated_at from platform.games where game_id='$GAME_ID';" </dev/null || true
 
           echo "===== thread row ====="
           docker compose --env-file .env exec -T postgres-platform \
             psql -U "$POSTGRES_PLATFORM_USER" -d "$POSTGRES_PLATFORM_DB" \
-            -c "select thread_id, game_id, title, status, created_at, updated_at from platform.game_threads where thread_id='$THREAD_ID';" || true
+            -c "select thread_id, game_id, title, status, created_at, updated_at from platform.game_threads where thread_id='$THREAD_ID';" </dev/null || true
 
           echo "===== api logs (thread/game/error) ====="
           docker compose --env-file .env logs --tail=1500 api 2>&1 \
