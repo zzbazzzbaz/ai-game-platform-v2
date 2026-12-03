@@ -1,7 +1,9 @@
 # AI 游戏平台 · AGS 沙盒镜像（lite 轻量模式）
 #
-# 只提供 agent 工作所需的最小环境：envd + Node 24 + 游戏模板依赖 + Phaser 技能库。
-# 不安装浏览器 / Xvfb / VNC / Playwright / Python；预览由用户浏览器直连游戏端口（3000）。
+# 只提供 agent 工作所需的最小环境：envd + Node 24 + Python3 + 游戏模板依赖 + Phaser 技能库。
+# Python3 是 deepagents 的 skills/文件操作依赖（ls/read/write/glob 等），必须保留；
+# 不安装浏览器 / Xvfb / VNC / Playwright。
+# 预览由用户浏览器直连游戏端口（3000）。
 #
 # 构建由 GitHub Actions 完成并推 Docker Hub（见 .github/workflows/ci.yml）：
 #   docker.io/<DOCKERHUB_USERNAME>/ai-game-platform-sandbox-lite:sha-<commit>
@@ -17,9 +19,10 @@ ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
     PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
-# 基础工具：游戏服务保活/健康检查（curl）、agent shell（git/less/ps）与工作区播种（tar）
+# 基础工具：游戏服务保活/健康检查（curl）、agent shell（git/less/ps）与工作区播种（tar）；
+# python3 供 deepagents 的 skills 列举和文件读写命令使用。
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl git less procps psmisc tar unzip xz-utils \
+      ca-certificates curl git less procps psmisc tar unzip xz-utils python3 \
  && rm -rf /var/lib/apt/lists/*
 
 # 游戏模板 + 依赖（运行时由 entrypoint 播种工作区并软链 node_modules）

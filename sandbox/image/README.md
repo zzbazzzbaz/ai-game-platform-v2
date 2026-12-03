@@ -5,7 +5,7 @@
 | 模式 | Dockerfile | 能力 | AGS 端口 | Docker Hub 仓库 |
 |---|---|---|---|---|
 | `browser` 标准 | `image/Dockerfile` | 现有 VNC 浏览器栈 + Node 24 + Playwright | 9000 (NoVNC) + 49983 (envd) | `ai-game-platform-sandbox` |
-| `lite` 轻量 | `image/lite.Dockerfile` | 仅 Node 24 + envd + 游戏模板/技能库，无浏览器 | 3000 (游戏) + 49983 (envd) | `ai-game-platform-sandbox-lite` |
+| `lite` 轻量 | `image/lite.Dockerfile` | 仅 Node 24 + Python3 + envd + 游戏模板/技能库，无浏览器 | 3000 (游戏) + 49983 (envd) | `ai-game-platform-sandbox-lite` |
 
 `lite` 的预览由用户浏览器直连游戏端口 3000（URL 带 `access_token`），沙盒内不启动 Xvfb/VNC/Chromium。
 
@@ -107,7 +107,7 @@ docker run --rm -it -p 49983:49983 -p 9000:9000 <DOCKERHUB_USERNAME>/ai-game-pla
 
 ## lite 镜像（轻量模式）
 
-轻量模式不安装浏览器，只跑 envd + 游戏服务；预览由用户浏览器直接打开游戏端口 3000。
+轻量模式不安装浏览器，只跑 envd + 游戏服务 + Python3（deepagents skills/文件操作依赖）；预览由用户浏览器直接打开游戏端口 3000。
 
 构建（CI 的 `sandbox-lite` job 自动完成；本地应急）：
 
