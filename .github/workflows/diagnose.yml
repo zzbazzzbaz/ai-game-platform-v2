@@ -42,35 +42,35 @@ jobs:
         run: |
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "$DEPLOY_USER@$DEPLOY_HOST" \
             "GAME_ID=$(printf %q "$GAME_ID") THREAD_ID=$(printf %q "$THREAD_ID") bash -s" <<'REMOTE'
-          set -euo pipefail
+          set -uo pipefail
           cd /srv/ai-game-platform
           set -a
           . ./.env
           set +a
 
           echo "===== containers ====="
-          docker compose --env-file .env ps --format 'table {{.Service}}\t{{.Image}}\t{{.Status}}'
+          docker compose --env-file .env ps --format 'table {{.Service}}\t{{.Image}}\t{{.Status}}' || true
 
           echo "===== game row ====="
           docker compose --env-file .env exec -T postgres-platform \
             psql -U "$POSTGRES_PLATFORM_USER" -d "$POSTGRES_PLATFORM_DB" \
-            -c "select game_id, name, status, sandbox_mode, sandbox_id, updated_at from platform.games where game_id='$GAME_ID';"
+            -c "select game_id, name, status, sandbox_mode, sandbox_id, updated_at from platform.games where game_id='$GAME_ID';" || true
 
           echo "===== thread row ====="
           docker compose --env-file .env exec -T postgres-platform \
             psql -U "$POSTGRES_PLATFORM_USER" -d "$POSTGRES_PLATFORM_DB" \
-            -c "select thread_id, game_id, title, status, updated_at from platform.game_threads where thread_id='$THREAD_ID';"
+            -c "select thread_id, game_id, title, status, created_at, updated_at from platform.game_threads where thread_id='$THREAD_ID';" || true
 
           echo "===== api logs (thread/game/error) ====="
-          docker compose --env-file .env logs --tail=800 api 2>&1 \
+          docker compose --env-file .env logs --tail=1500 api 2>&1 \
             | grep -E "$THREAD_ID|$GAME_ID|ERROR|Traceback|Exception|Internal Server|500|502" \
-            | tail -200 || true
+            | tail -300 || true
 
           echo "===== agent logs (thread/game/error) ====="
-          docker compose --env-file .env logs --tail=1200 agent 2>&1 \
+          docker compose --env-file .env logs --tail=3000 agent 2>&1 \
             | grep -E "$THREAD_ID|$GAME_ID|ERROR|Traceback|Exception|KeyError|Upstream|error|失败" \
-            | tail -250 || true
+            | tail -400 || true
 
           echo "===== agent tail ====="
-          docker compose --env-file .env logs --tail=120 agent 2>&1 | tail -120 || true
+          docker compose --env-file .env logs --tail=200 agent 2>&1 | tail -200 || true
           REMOTE
